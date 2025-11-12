@@ -2,6 +2,12 @@
 
 import { motion } from 'framer-motion';
 import { useState, useEffect } from 'react';
+import { 
+  SocialProofIndicators, 
+  CompactSocialProof,
+  LiveActivity 
+} from '@/components/testimonials';
+import { testimonialsService } from '@/services/testimonialsService';
 
 interface Review {
   id: string;
@@ -17,6 +23,8 @@ interface TrustSignalsProps {
   eventsCompleted?: number;
   averageRating?: number;
   reviews?: Review[];
+  showSocialProof?: boolean;
+  showLiveActivity?: boolean;
 }
 
 const defaultReviews: Review[] = [
@@ -58,9 +66,12 @@ export function TrustSignals({
   clientCount = 500,
   eventsCompleted = 1000,
   averageRating = 4.9,
-  reviews = defaultReviews
+  reviews = defaultReviews,
+  showSocialProof = true,
+  showLiveActivity = true
 }: TrustSignalsProps) {
   const [currentReviewIndex, setCurrentReviewIndex] = useState(0);
+  const [socialProofStats, setSocialProofStats] = useState(null);
 
   useEffect(() => {
     const interval = setInterval(() => {
@@ -69,6 +80,34 @@ export function TrustSignals({
 
     return () => clearInterval(interval);
   }, [reviews.length]);
+
+  useEffect(() => {
+    // Load social proof stats
+    if (showSocialProof) {
+      const loadStats = async () => {
+        try {
+          // Use mock data for now
+          const stats = testimonialsService.getMockSocialProofStats();
+          setSocialProofStats(stats);
+        } catch (error) {
+          console.error('Failed to load social proof stats:', error);
+          // Fallback to props
+          setSocialProofStats({
+            totalClients: clientCount,
+            totalEvents: eventsCompleted,
+            averageRating,
+            totalReviews: reviews.length * 10, // Estimate
+            yearsInBusiness: 3,
+            citiesServed: 12,
+            setupTime: 60,
+            satisfactionRate: 96,
+            recentBookings: { count: 15, timeframe: '24 hours' }
+          });
+        }
+      };
+      loadStats();
+    }
+  }, [showSocialProof, clientCount, eventsCompleted, averageRating, reviews.length]);
 
   const containerVariants = {
     hidden: { opacity: 0, y: 50 },
@@ -130,91 +169,115 @@ export function TrustSignals({
             </p>
           </motion.div>
 
-          {/* Stats Grid */}
-          <motion.div 
-            variants={itemVariants}
-            className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16"
-          >
-            {/* Client Count */}
-            <motion.div
-              className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
-              whileHover={{ y: -5 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <motion.div
-                className="text-4xl md:text-5xl font-bold text-pink-600 mb-2"
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
-                viewport={{ once: true }}
-              >
-                {clientCount.toLocaleString()}+
-              </motion.div>
-              <div className="text-gray-600 font-medium">Happy Clients</div>
-              <div className="mt-2 flex justify-center">
-                <div className="flex space-x-1">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="w-2 h-2 bg-pink-300 rounded-full" />
-                  ))}
+          {/* Social Proof Indicators */}
+          {showSocialProof && socialProofStats && (
+            <motion.div variants={itemVariants} className="mb-16">
+              <SocialProofIndicators 
+                stats={socialProofStats}
+                animated={true}
+                layout="grid"
+                showIcons={true}
+              />
+              
+              {/* Live Activity */}
+              {showLiveActivity && (
+                <div className="flex justify-center mt-8">
+                  <LiveActivity
+                    recentBookings={socialProofStats.recentBookings.count}
+                    timeframe={socialProofStats.recentBookings.timeframe}
+                  />
                 </div>
-              </div>
+              )}
             </motion.div>
+          )}
 
-            {/* Events Completed */}
-            <motion.div
-              className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
-              whileHover={{ y: -5 }}
-              transition={{ type: "spring", stiffness: 300 }}
+          {/* Fallback Stats Grid (when social proof is disabled) */}
+          {!showSocialProof && (
+            <motion.div 
+              variants={itemVariants}
+              className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-16"
             >
+              {/* Client Count */}
               <motion.div
-                className="text-4xl md:text-5xl font-bold text-purple-600 mb-2"
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
-                viewport={{ once: true }}
+                className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
+                whileHover={{ y: -5 }}
+                transition={{ type: "spring", stiffness: 300 }}
               >
-                {eventsCompleted.toLocaleString()}+
-              </motion.div>
-              <div className="text-gray-600 font-medium">Events Completed</div>
-              <div className="mt-2 flex justify-center">
-                <div className="flex space-x-1">
-                  {[...Array(5)].map((_, i) => (
-                    <div key={i} className="w-2 h-2 bg-purple-300 rounded-full" />
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-
-            {/* Average Rating */}
-            <motion.div
-              className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
-              whileHover={{ y: -5 }}
-              transition={{ type: "spring", stiffness: 300 }}
-            >
-              <motion.div
-                className="text-4xl md:text-5xl font-bold text-yellow-500 mb-2 flex items-center justify-center"
-                initial={{ scale: 0 }}
-                whileInView={{ scale: 1 }}
-                transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
-                viewport={{ once: true }}
-              >
-                {averageRating}
-                <motion.svg
-                  className="w-8 h-8 ml-2"
-                  fill="currentColor"
-                  viewBox="0 0 20 20"
-                  animate={{ rotate: [0, 10, -10, 0] }}
-                  transition={{ duration: 3, repeat: Infinity, repeatDelay: 2 }}
+                <motion.div
+                  className="text-4xl md:text-5xl font-bold text-pink-600 mb-2"
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 200, delay: 0.1 }}
+                  viewport={{ once: true }}
                 >
-                  <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
-                </motion.svg>
+                  {clientCount.toLocaleString()}+
+                </motion.div>
+                <div className="text-gray-600 font-medium">Happy Clients</div>
+                <div className="mt-2 flex justify-center">
+                  <div className="flex space-x-1">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="w-2 h-2 bg-pink-300 rounded-full" />
+                    ))}
+                  </div>
+                </div>
               </motion.div>
-              <div className="text-gray-600 font-medium">Average Rating</div>
-              <div className="mt-2 flex justify-center">
-                {renderStars(5)}
-              </div>
+
+              {/* Events Completed */}
+              <motion.div
+                className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
+                whileHover={{ y: -5 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              >
+                <motion.div
+                  className="text-4xl md:text-5xl font-bold text-purple-600 mb-2"
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 200, delay: 0.2 }}
+                  viewport={{ once: true }}
+                >
+                  {eventsCompleted.toLocaleString()}+
+                </motion.div>
+                <div className="text-gray-600 font-medium">Events Completed</div>
+                <div className="mt-2 flex justify-center">
+                  <div className="flex space-x-1">
+                    {[...Array(5)].map((_, i) => (
+                      <div key={i} className="w-2 h-2 bg-purple-300 rounded-full" />
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+
+              {/* Average Rating */}
+              <motion.div
+                className="text-center p-6 bg-white rounded-2xl shadow-lg hover:shadow-xl transition-shadow duration-300"
+                whileHover={{ y: -5 }}
+                transition={{ type: "spring", stiffness: 300 }}
+              >
+                <motion.div
+                  className="text-4xl md:text-5xl font-bold text-yellow-500 mb-2 flex items-center justify-center"
+                  initial={{ scale: 0 }}
+                  whileInView={{ scale: 1 }}
+                  transition={{ type: "spring", stiffness: 200, delay: 0.3 }}
+                  viewport={{ once: true }}
+                >
+                  {averageRating}
+                  <motion.svg
+                    className="w-8 h-8 ml-2"
+                    fill="currentColor"
+                    viewBox="0 0 20 20"
+                    animate={{ rotate: [0, 10, -10, 0] }}
+                    transition={{ duration: 3, repeat: Infinity, repeatDelay: 2 }}
+                  >
+                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z" />
+                  </motion.svg>
+                </motion.div>
+                <div className="text-gray-600 font-medium">Average Rating</div>
+                <div className="mt-2 flex justify-center">
+                  {renderStars(5)}
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
+          )}
 
           {/* Review Carousel */}
           <motion.div variants={itemVariants} className="max-w-4xl mx-auto">

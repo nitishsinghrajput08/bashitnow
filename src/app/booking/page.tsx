@@ -17,78 +17,23 @@ function BookingContent() {
 
   const fetchThemes = async () => {
     try {
-      // Mock themes data (would be fetched from API)
-      const mockThemes: Theme[] = [
-        {
-          id: 'theme-001',
-          name: 'Royal Birthday',
-          description: 'Elegant royal theme with gold and purple decorations',
-          category: 'BIRTHDAY',
-          images: ['/images/themes/royal-birthday.jpg'],
-          videoUrl: '',
-          basePrice: 8500,
-          setupTime: 60,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'theme-002',
-          name: 'Romantic Anniversary',
-          description: 'Beautiful romantic setup with roses and candles',
-          category: 'ANNIVERSARY',
-          images: ['/images/themes/romantic-anniversary.jpg'],
-          videoUrl: '',
-          basePrice: 12000,
-          setupTime: 60,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'theme-003',
-          name: 'Baby Shower Bliss',
-          description: 'Cute and colorful baby shower decorations',
-          category: 'BABY_SHOWER',
-          images: ['/images/themes/baby-shower.jpg'],
-          videoUrl: '',
-          basePrice: 7500,
-          setupTime: 60,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'theme-004',
-          name: 'Corporate Excellence',
-          description: 'Professional corporate event setup',
-          category: 'CORPORATE',
-          images: ['/images/themes/corporate.jpg'],
-          videoUrl: '',
-          basePrice: 15000,
-          setupTime: 90,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        },
-        {
-          id: 'theme-005',
-          name: 'Balloon Fiesta',
-          description: 'Colorful balloon decorations for any celebration',
-          category: 'BIRTHDAY',
-          images: ['/images/themes/balloon-fiesta.jpg'],
-          videoUrl: '',
-          basePrice: 6500,
-          setupTime: 45,
-          isActive: true,
-          createdAt: new Date(),
-          updatedAt: new Date()
-        }
-      ];
-
-      setAvailableThemes(mockThemes);
+      const response = await fetch('/api/themes');
+      const result: APIResponse<Theme[]> = await response.json();
+      
+      if (result.success && result.data) {
+        // Parse JSON strings for images if needed
+        const themes = result.data.map(theme => ({
+          ...theme,
+          images: typeof theme.images === 'string' ? JSON.parse(theme.images) : theme.images
+        }));
+        setAvailableThemes(themes);
+      } else {
+        throw new Error('Failed to fetch themes');
+      }
     } catch (error) {
       console.error('Failed to fetch themes:', error);
+      // Fallback to empty array if API fails
+      setAvailableThemes([]);
     } finally {
       setIsLoading(false);
     }

@@ -6,8 +6,8 @@ generator client {
 }
 
 datasource db {
-  provider = "postgresql"
-  url      = env("DATABASE_URL")
+  provider = "sqlite"
+  url      = "file:./dev.db"
 }
 
 // User Management
@@ -36,7 +36,7 @@ model Theme {
   name        String
   description String
   category    EventCategory
-  images      String[]
+  images      String // JSON array of image URLs
   videoUrl    String?
   basePrice   Float
   setupTime   Int // in minutes
@@ -58,7 +58,7 @@ model PortfolioItem {
   title       String
   description String
   beforeImage String
-  afterImages String[]
+  afterImages String // JSON array of image URLs
   videoUrl    String?
   eventDate   DateTime
   location    String
@@ -88,6 +88,14 @@ model Booking {
   paymentStatus   PaymentStatus @default(PENDING)
   decoratorId     String?
   specialRequests String?
+  
+  // Payment fields
+  paymentIntentId    String?
+  paidAmount         Float?
+  callbackRequested  Boolean @default(false)
+  preferredCallTime  DateTime?
+  callbackNotes      String?
+  
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt
 
@@ -177,7 +185,7 @@ model Testimonial {
   portfolioItemId String?  @unique
   rating          Int
   comment         String
-  images          String[]
+  images          String // JSON array of image URLs
   videoUrl        String?
   isPublic        Boolean  @default(true)
   createdAt       DateTime @default(now())

@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { motion } from 'framer-motion';
 import { Theme, Location } from '@/types';
 import { formatPrice } from '@/lib/pricing';
+import { PaymentModal } from '@/components/payment';
 
 interface BookingConfirmationProps {
   formData: {
@@ -37,45 +38,63 @@ export function BookingConfirmation({
   selectedTheme,
   totalPrice
 }: BookingConfirmationProps) {
-  const [paymentMethod, setPaymentMethod] = useState<'advance' | 'callback'>('advance');
-  const [isProcessing, setIsProcessing] = useState(false);
   const [isConfirmed, setIsConfirmed] = useState(false);
+  const [showPaymentModal, setShowPaymentModal] = useState(false);
+  const [bookingId, setBookingId] = useState<string>('');
+  const [confirmationMessage, setConfirmationMessage] = useState<string>('');
 
-  const handleConfirmBooking = async () => {
-    setIsProcessing(true);
-    
+  const handleCreateBooking = async () => {
     try {
-      // Simulate booking confirmation process
-      await new Promise(resolve => setTimeout(resolve, 2000));
-      
-      // Show success state
-      setIsConfirmed(true);
-      
-      // Trigger confetti effect
-      if (typeof window !== 'undefined') {
-        // You could integrate a confetti library here
-        console.log('🎉 Booking confirmed! Confetti effect would trigger here');
+      const token = localStorage.getItem('token');
+      const response = await fetch('/api/bookings', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          occasionType: formData.occasionType,
+          themeId: formData.themeId,
+          date: formData.date,
+          startTime: formData.timeSlot?.startTime,
+          endTime: formData.timeSlot?.endTime,
+          location: formData.location,
+          guestCount: formData.guestCount,
+          totalAmount: totalPrice,
+          customerInfo: formData.customerInfo,
+          specialRequests: formData.specialRequests,
+        }),
+      });
+
+      const data = await response.json();
+      if (data.success) {
+        setBookingId(data.booking.id);
+        setShowPaymentModal(true);
+      } else {
+        throw new Error(data.error || 'Failed to create booking');
       }
-      
     } catch (error) {
-      console.error('Booking confirmation error:', error);
-    } finally {
-      setIsProcessing(false);
+      console.error('Booking creation error:', error);
+      alert('Failed to create booking. Please try again.');
     }
   };
 
-  const handleScheduleCallback = async () => {
-    setIsProcessing(true);
+  const handlePaymentSuccess = (paymentId: string) => {
+    console.log('Payment successful:', paymentId);
+    setIsConfirmed(true);
+    setConfirmationMessage('Payment successful! Your booking is confirmed.');
+    setShowPaymentModal(false);
     
-    try {
-      // Simulate callback scheduling
-      await new Promise(resolve => setTimeout(resolve, 1500));
-      setIsConfirmed(true);
-    } catch (error) {
-      console.error('Callback scheduling error:', error);
-    } finally {
-      setIsProcessing(false);
+    // Trigger confetti effect
+    if (typeof window !== 'undefined') {
+      console.log('🎉 Booking confirmed! Confetti effect would trigger here');
     }
+  };
+
+  const handleCallbackScheduled = (message: string) => {
+    setIsConfirmed(true);
+    setConfirmationMessage(message);
+    setShowPaymentModal(false);
   };
 
   if (isConfirmed) {
@@ -112,7 +131,7 @@ export function BookingConfirmation({
             Booking Confirmed! 🎉
           </h2>
           <p className="text-lg text-gray-700 mb-6">
-            Your celebration is all set! We can&apos;t wait to make it magical.
+            {confirmationMessage || 'Your celebration is all set! We can\'t wait to make it magical.'}
           </p>
         </motion.div>
 
@@ -341,70 +360,7 @@ export function BookingConfirmation({
         </div>
       </div>
 
-      {/* Payment Options */}
-      <div className="bg-white border border-gray-200 rounded-xl p-6">
-        <h3 className="text-lg font-semibold text-gray-800 mb-4">Choose Payment Option</h3>
-        
-        <div className="space-y-4">
-          <motion.div
-            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-              paymentMethod === 'advance'
-                ? 'border-pink-500 bg-pink-50'
-                : 'border-gray-200 hover:border-pink-300'
-            }`}
-            onClick={() => setPaymentMethod('advance')}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-          >
-            <div className="flex items-start">
-              <input
-                type="radio"
-                checked={paymentMethod === 'advance'}
-                onChange={() => setPaymentMethod('advance')}
-                className="mt-1 mr-3"
-              />
-              <div className="flex-1">
-                <h4 className="font-semibold text-gray-800">Pay ₹1,000 Advance (Recommended)</h4>
-                <p className="text-sm text-gray-600 mt-1">
-                  Secure your booking with a small advance payment. Pay the remaining amount after event completion.
-                </p>
-                <div className="mt-2 text-xs text-green-600 font-semibold">
-                  ✓ Instant confirmation • ✓ Priority booking • ✓ 100% refund if cancelled 24hrs before
-                </div>
-              </div>
-            </div>
-          </motion.div>
 
-          <motion.div
-            className={`p-4 border-2 rounded-lg cursor-pointer transition-all ${
-              paymentMethod === 'callback'
-                ? 'border-pink-500 bg-pink-50'
-                : 'border-gray-200 hover:border-pink-300'
-            }`}
-            onClick={() => setPaymentMethod('callback')}
-            whileHover={{ scale: 1.01 }}
-            whileTap={{ scale: 0.99 }}
-          >
-            <div className="flex items-start">
-              <input
-                type="radio"
-                checked={paymentMethod === 'callback'}
-                onChange={() => setPaymentMethod('callback')}
-                className="mt-1 mr-3"
-              />
-              <div className="flex-1">
-                <h4 className="font-semibold text-gray-800">Schedule a Callback</h4>
-                <p className="text-sm text-gray-600 mt-1">
-                  Our team will call you within 30 minutes to discuss details and confirm your booking.
-                </p>
-                <div className="mt-2 text-xs text-blue-600 font-semibold">
-                  ✓ Personal consultation • ✓ Custom pricing • ✓ Flexible payment options
-                </div>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      </div>
 
       {/* Terms and Conditions */}
       <div className="bg-gray-50 rounded-xl p-4">
@@ -427,47 +383,31 @@ export function BookingConfirmation({
 
       {/* Confirmation Buttons */}
       <div className="flex gap-4 justify-center">
-        {paymentMethod === 'advance' ? (
-          <motion.button
-            onClick={handleConfirmBooking}
-            disabled={isProcessing}
-            className="px-8 py-4 bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-xl font-semibold text-lg hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {isProcessing ? (
-              <div className="flex items-center">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                Processing Payment...
-              </div>
-            ) : (
-              <>
-                Pay ₹1,000 & Confirm Booking
-                <div className="text-sm opacity-90 mt-1">
-                  Remaining ₹{(totalPrice - 1000).toLocaleString()} after event
-                </div>
-              </>
-            )}
-          </motion.button>
-        ) : (
-          <motion.button
-            onClick={handleScheduleCallback}
-            disabled={isProcessing}
-            className="px-8 py-4 bg-gradient-to-r from-blue-500 to-indigo-600 text-white rounded-xl font-semibold text-lg hover:shadow-lg disabled:opacity-50 disabled:cursor-not-allowed"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.98 }}
-          >
-            {isProcessing ? (
-              <div className="flex items-center">
-                <div className="animate-spin rounded-full h-5 w-5 border-b-2 border-white mr-2"></div>
-                Scheduling Callback...
-              </div>
-            ) : (
-              'Schedule Callback'
-            )}
-          </motion.button>
-        )}
+        <motion.button
+          onClick={handleCreateBooking}
+          className="px-8 py-4 bg-gradient-to-r from-pink-500 to-purple-600 text-white rounded-xl font-semibold text-lg hover:shadow-lg"
+          whileHover={{ scale: 1.02 }}
+          whileTap={{ scale: 0.98 }}
+        >
+          Proceed to Payment
+        </motion.button>
       </div>
+
+      {/* Payment Modal */}
+      {showPaymentModal && bookingId && (
+        <PaymentModal
+          isOpen={showPaymentModal}
+          onClose={() => setShowPaymentModal(false)}
+          bookingData={{
+            id: bookingId,
+            totalAmount: totalPrice,
+            customerPhone: formData.customerInfo.phone,
+            customerName: formData.customerInfo.name,
+          }}
+          onPaymentSuccess={handlePaymentSuccess}
+          onCallbackScheduled={handleCallbackScheduled}
+        />
+      )}
     </div>
   );
 }

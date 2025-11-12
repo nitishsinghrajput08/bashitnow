@@ -365,7 +365,14 @@ function ThemeCard({ theme, onSelect, viewMode }: ThemeCardProps) {
           <div className="relative md:w-1/3 h-48 md:h-auto">
             <div className="absolute inset-0 bg-gradient-to-br from-pink-100 to-purple-100 animate-pulse" />
             <img
-              src={theme.images[0] || '/images/placeholder-theme.jpg'}
+              src={(() => {
+                try {
+                  const images = JSON.parse(theme.images);
+                  return images[0] || '/images/placeholder-theme.jpg';
+                } catch {
+                  return '/images/placeholder-theme.jpg';
+                }
+              })()}
               alt={theme.name}
               className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-300 ${
                 imageLoaded ? 'opacity-100' : 'opacity-0'
@@ -424,7 +431,14 @@ function ThemeCard({ theme, onSelect, viewMode }: ThemeCardProps) {
       <div className="relative aspect-[4/3] overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-br from-pink-100 to-purple-100 animate-pulse" />
         <img
-          src={theme.images[0] || '/images/placeholder-theme.jpg'}
+          src={(() => {
+            try {
+              const images = JSON.parse(theme.images);
+              return images[0] || '/images/placeholder-theme.jpg';
+            } catch {
+              return '/images/placeholder-theme.jpg';
+            }
+          })()}
           alt={theme.name}
           className={`absolute inset-0 w-full h-full object-cover group-hover:scale-110 transition-all duration-500 ${
             imageLoaded ? 'opacity-100' : 'opacity-0'

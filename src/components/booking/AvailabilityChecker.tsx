@@ -38,6 +38,7 @@ export function AvailabilityChecker({
   const [availableSlots, setAvailableSlots] = useState<TimeSlot[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [lastFetchKey, setLastFetchKey] = useState<string>('');
 
   // Get minimum date (today)
   const today = new Date();
@@ -48,6 +49,7 @@ export function AvailabilityChecker({
     .toISOString().split('T')[0];
 
   const checkAvailability = useCallback(async (date: Date, loc: Location) => {
+    console.log('🔍 Checking availability for:', date.toISOString().split('T')[0], loc.city, loc.pincode);
     setIsLoading(true);
     setError(null);
 
@@ -80,14 +82,26 @@ export function AvailabilityChecker({
     } finally {
       setIsLoading(false);
     }
-  }, [selectedTimeSlot, onTimeSlotChange, onAvailableSlotsChange]);
+  }, []); // Remove dependencies to prevent infinite loop
 
   // Check availability when date or location changes
   useEffect(() => {
-    if (selectedDate) {
-      checkAvailability(selectedDate, location);
+    if (selectedDate && location.city) {
+      // Create a unique key for this fetch to prevent duplicate calls
+      const fetchKey = `${selectedDate.toISOString().split('T')[0]}-${location.city}-${location.pincode}`;
+      
+      if (fetchKey !== lastFetchKey) {
+        setLastFetchKey(fetchKey);
+        
+        // Add a small delay to debounce rapid changes
+        const timeoutId = setTimeout(() => {
+          checkAvailability(selectedDate, location);
+        }, 300);
+        
+        return () => clearTimeout(timeoutId);
+      }
     }
-  }, [selectedDate, location, checkAvailability]);
+  }, [selectedDate, location.city, location.pincode, checkAvailability, lastFetchKey]);
 
   const handleDateChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const dateValue = e.target.value;

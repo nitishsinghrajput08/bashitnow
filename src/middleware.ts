@@ -9,6 +9,8 @@ const protectedRoutes = {
   '/api/admin': ['ADMIN'],
   '/api/decorator': ['DECORATOR', 'ADMIN'],
   '/api/bookings': ['CUSTOMER', 'ADMIN', 'DECORATOR'],
+  '/api/auth/me': ['CUSTOMER', 'ADMIN', 'DECORATOR'],
+  '/api/auth/logout': ['CUSTOMER', 'ADMIN', 'DECORATOR'],
 } as const;
 
 // Public routes that don't require authentication
@@ -20,11 +22,13 @@ const publicRoutes = [
   '/portfolio',
   '/about',
   '/contact',
+  '/booking',
   '/api/auth/login',
   '/api/auth/register',
   '/api/auth/refresh',
   '/api/themes',
   '/api/portfolio',
+  '/api/bookings/availability',
 ];
 
 export async function middleware(request: NextRequest) {

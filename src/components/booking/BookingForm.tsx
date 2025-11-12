@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { BookingData, Theme, TimeSlot, EventCategory, Location } from '@/types';
 import { PriceCalculator } from './PriceCalculator';
@@ -88,6 +88,13 @@ export function BookingForm({
   const filteredThemes = availableThemes.filter(theme => 
     !formData.occasionType || theme.category === formData.occasionType
   );
+
+  // Memoize location to prevent infinite re-renders
+  const memoizedLocation = useMemo(() => formData.location, [
+    formData.location.address,
+    formData.location.city,
+    formData.location.pincode
+  ]);
 
   // Update form data
   const updateFormData = (updates: Partial<BookingFormData>) => {
@@ -299,7 +306,7 @@ export function BookingForm({
             <AvailabilityChecker
               selectedDate={formData.date}
               selectedTimeSlot={formData.timeSlot}
-              location={formData.location}
+              location={memoizedLocation}
               onDateChange={(date) => updateFormData({ date })}
               onTimeSlotChange={(timeSlot) => updateFormData({ timeSlot })}
               onAvailableSlotsChange={setAvailableSlots}
